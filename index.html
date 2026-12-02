@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartAttend</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--thead:#f1f5f9;--hover:#f8fafc;--primary:#1e3a5f;--accent:#3b82f6;--green:#16a34a;--red:#dc2626;--amber:#f59e0b;--purple:#7c3aed;--gold:#f1c40f;--shadow:0 4px 20px rgba(15,23,42,.08)}
+[data-theme=dark]{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--border:#334155;--thead:#273449;--hover:#243247;--primary:#0b1b33;--shadow:0 4px 20px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);margin:0;transition:background .25s,color .25s}
+.hidden{display:none!important}
+button{font-family:inherit}
+input,select{width:100%;padding:11px 12px;margin:6px 0;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--card);color:var(--text);font-family:inherit}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,.18)}
+.btn{background:var(--accent);color:#fff;border:none;padding:11px 16px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;transition:.15s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.green{background:var(--green)}.btn.red{background:var(--red)}.btn.gray{background:#94a3b8}.btn.amber{background:var(--amber)}
+.btn.sm{padding:5px 11px;font-size:12px}
+.btn.block{width:100%}
+.label{font-size:12px;color:var(--muted);display:block}
+.msg{padding:10px 14px;border-radius:8px;margin:10px 0;font-size:14px}
+.msg.bad{background:rgba(220,38,38,.1);color:var(--red);border:1px solid rgba(220,38,38,.35)}
+.msg.ok{background:rgba(22,163,74,.1);color:var(--green);border:1px solid rgba(22,163,74,.35)}
+
+/* ---- الدخول ---- */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a3a5a,#3498db);padding:20px}
+.auth-box{background:var(--card);width:100%;max-width:410px;padding:34px;border-radius:18px;box-shadow:0 12px 45px rgba(0,0,0,.35);text-align:center}
+.auth-box h1{color:var(--accent);margin:4px 0 0;font-size:34px}
+.slogan{color:var(--gold);font-style:italic;font-size:14px;margin-bottom:16px}
+
+/* ---- الشريط العلوي ---- */
+.nav{position:sticky;top:0;z-index:40;background:var(--primary);color:#fff;box-shadow:0 2px 14px rgba(0,0,0,.25)}
+.nav-in{max-width:1320px;margin:auto;display:flex;align-items:center;gap:14px;padding:8px 18px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:800;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand i{color:var(--gold)}
+.brand img{height:32px}
+.tabs{display:flex;gap:4px;flex:1;overflow-x:auto}
+.tab-btn{background:transparent;border:none;color:#cbd5e1;padding:9px 14px;border-radius:8px;cursor:pointer;font-size:14px;display:flex;align-items:center;gap:7px;white-space:nowrap;transition:.15s}
+.tab-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+.tab-btn.active{background:var(--accent);color:#fff;font-weight:bold}
+.tools{display:flex;align-items:center;gap:8px}
+.clock-wrap{display:flex;flex-direction:column;align-items:center;line-height:1.2;padding:0 8px}
+#clock{font-weight:bold;font-size:16px;font-variant-numeric:tabular-nums;direction:ltr}
+#slot-badge{font-size:11px;color:var(--gold)}
+.icon-btn{background:rgba(255,255,255,.12);border:none;color:#fff;width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:15px;position:relative;transition:.15s}
+.icon-btn:hover{background:rgba(255,255,255,.25)}
+.icon-btn.red{background:rgba(220,38,38,.85)}
+.user-chip{display:flex;align-items:center;gap:6px;font-size:13px;padding:0 4px}
+.role-tag{background:var(--accent);color:#fff;border-radius:12px;padding:1px 9px;font-size:11px}
+.bell-wrap{position:relative;display:inline-block}
+.nbadge{position:absolute;top:-4px;left:-4px;background:var(--red);color:#fff;border-radius:10px;font-size:10px;padding:1px 5px;font-weight:bold}
+.notif-panel{position:absolute;top:120%;left:0;width:360px;max-width:92vw;max-height:440px;overflow-y:auto;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:60;text-align:right;color:var(--text)}
+.notif-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:2px solid var(--border);position:sticky;top:0;background:var(--card)}
+.notif-head .btn{margin-inline-start:4px}
+.nitem{padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.nitem.unread{background:rgba(59,130,246,.1)}
+.nitem small{color:var(--muted);display:block;margin-top:3px}
+.nitem .ni{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;font-size:12px}
+.ni.late{background:#e67e22}.ni.unknown{background:#8e44ad}.ni.duplicate{background:#7f8c8d}.ni.streak{background:#c0392b}.ni.offschedule{background:#0891b2}.ni.overcap{background:#be185d}
+#toasts{position:fixed;top:70px;left:15px;z-index:100;display:flex;flex-direction:column;gap:8px}
+.toast{background:#34495e;color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 5px 18px rgba(0,0,0,.3);max-width:330px;font-size:14px;animation:slideIn .4s}
+.toast.late{background:#e67e22}.toast.unknown{background:#8e44ad}.toast.duplicate{background:#7f8c8d}.toast.streak{background:#c0392b}.toast.offschedule{background:#0891b2}.toast.overcap{background:#be185d}
+@keyframes slideIn{from{opacity:0;transform:translateY(-15px)}to{opacity:1;transform:translateY(0)}}
+
+/* ---- المحتوى ---- */
+.wrap{max-width:1320px;margin:auto;padding:22px 18px 50px}
+.page-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.page-title h2{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}
+.page-title h2 i{color:var(--accent)}
+.sub{color:var(--muted);font-size:13px}
+.panel{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:18px;margin-bottom:18px;border:1px solid var(--border)}
+.panel h3{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px}
+.panel h3 i{color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:var(--card);border-radius:14px;padding:16px;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow);border:1px solid var(--border);border-inline-start:5px solid var(--c);transition:.2s}
+.kpi:hover{transform:translateY(-3px)}
+.kpi i{font-size:26px;color:var(--c)}
+.kpi small{display:block;color:var(--muted);font-size:12px}
+.kpi b{font-size:28px;line-height:1.1}
+.scan{border:2px dashed var(--gold);background:rgba(241,196,15,.08)}
+.search-form{display:grid;grid-template-columns:2fr 1fr 1fr 1.3fr 1fr auto;gap:12px;align-items:end}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th{background:var(--thead);padding:12px;color:var(--text);font-size:13px;white-space:nowrap;position:sticky;top:0}
+td{padding:10px;text-align:center;border-top:1px solid var(--border);font-size:14px}
+tbody tr:hover{background:var(--hover)}
+.badge{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:bold;display:inline-block}
+.present{background:rgba(22,163,74,.13);color:var(--green);border:1px solid rgba(22,163,74,.5)}
+.late{background:rgba(245,158,11,.15);color:#b45309;border:1px solid rgba(245,158,11,.6)}
+[data-theme=dark] .late{color:#fbbf24}
+.off{background:rgba(100,116,139,.15);color:var(--muted);border:1px solid var(--border)}
+.date-tag{background:var(--primary);color:#fff;padding:2px 8px;border-radius:5px;font-size:12px}
+.avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle}
+.scroll-y{max-height:360px;overflow-y:auto}
+
+/* ---- القاعات ---- */
+.rooms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:18px}
+.room-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;box-shadow:var(--shadow);border-top:5px solid #94a3b8;display:flex;flex-direction:column;gap:5px}
+.room-card.busy{border-top-color:var(--green)}
+.rc-head{display:flex;justify-content:space-between;align-items:center;font-size:16px}
+.rs{font-size:13px;font-weight:bold}.rs.busy{color:var(--green)}.rs.free{color:var(--muted)}
+.bar{height:8px;background:var(--border);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar i.full{background:var(--red)}
+.rc-act{display:flex;gap:6px;margin-top:6px}
+.tt{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:8px;overflow-x:auto;padding-bottom:6px}
+.tt-h{background:var(--thead);text-align:center;font-weight:bold;padding:8px;border-radius:8px;font-size:13px}
+.tt-col.today .tt-h{background:var(--accent);color:#fff}
+.tt-item{background:rgba(59,130,246,.1);border-inline-start:3px solid var(--accent);padding:6px 8px;border-radius:6px;font-size:12px;margin-top:6px}
+.tt-item b{display:block;font-size:13px}
+.tt-item .x{float:left;cursor:pointer;color:var(--red)}
+
+/* ---- التحليلات ---- */
+.an-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px}
+.an-head h3{margin:0}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctrl input,.ctrl select{width:auto;margin:0}
+.seg{display:inline-flex;background:var(--thead);border-radius:10px;padding:3px;border:1px solid var(--border)}
+.seg button{border:none;background:transparent;color:var(--muted);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:bold}
+.seg button.on{background:var(--accent);color:#fff}
+.sum{font-size:13px;color:var(--muted);margin:2px 0 12px;display:flex;gap:18px;flex-wrap:wrap}
+.sum b{color:var(--text)}
+.cbox{position:relative;height:300px}
+.cbox.tall{height:340px}
+.ctitle{font-size:14px;font-weight:bold;margin:0 0 8px;color:var(--text)}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:var(--shadow);margin-bottom:18px}
+
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.search-form{grid-template-columns:1fr}}
+@media(max-width:700px){.notif-panel{position:fixed;top:64px;left:4vw;right:4vw;width:auto;max-width:none}.nav-in{gap:8px}.clock-wrap{display:none}.tab-btn span{display:none}}
+@media print{.nav,.no-print,#toasts{display:none!important}body{background:#fff;color:#000}.panel,.kpi{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<div id="toasts"></div>
+
+<!-- ============ الإعداد الأول ============ -->
+<div id="view-setup" class="auth-wrap hidden"><div class="auth-box" id="setup-box">
+  <h1>SmartAttend</h1><div class="slogan">إنشاء حساب المسؤول الأول</div>
+  <div id="setup-msg"></div>
+  <input id="su-user" placeholder="اسم المستخدم" autocomplete="off">
+  <input id="su-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email" style="direction:ltr">
+  <input id="su-pass" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="new-password">
+  <input id="su-pass2" type="password" placeholder="تأكيد كلمة المرور" autocomplete="new-password">
+  <label class="label"><input type="checkbox" style="width:auto;margin:0 0 0 6px" onchange="togglePw(['su-pass','su-pass2'],this.checked)"> إظهار كلمة المرور</label>
+  <button class="btn green block" style="margin-top:10px" onclick="doSetup()">إنشاء الحساب</button>
+</div></div>
+
+<!-- ============ تسجيل الدخول ============ -->
+<div id="view-login" class="auth-wrap hidden"><div class="auth-box">
+  <h1>SmartAttend</h1><div class="slogan">Trust the process, track the progress</div>
+  <div id="login-msg"></div>
+  <form onsubmit="event.preventDefault();doLogin()">
+    <input id="li-user" placeholder="اسم المستخدم" autocomplete="username" required>
+    <input id="li-pass" type="password" placeholder="كلمة المرور" autocomplete="current-password" required>
+    <label class="label"><input type="checkbox" style="width:auto;margin:0 0 0 6px" onchange="togglePw(['li-pass'],this.checked)"> إظهار كلمة المرور</label>
+    <button class="btn block" type="submit" style="margin-top:10px"><i class="fas fa-right-to-bracket"></i> دخول</button>
+  </form>
+  <div style="margin-top:14px; display:flex; justify-content:space-between;">
+    <a href="#" onclick="event.preventDefault();$('reset-box').classList.toggle('hidden')" style="color:var(--accent);font-size:14px">نسيت كلمة المرور؟</a>
+    <a href="#" onclick="event.preventDefault();$('view-login').classList.add('hidden');$('view-register').classList.remove('hidden')" style="color:var(--green);font-size:14px;font-weight:bold">إنشاء حساب جديد</a>
+  </div>
+  <div id="reset-box" class="hidden" style="margin-top:10px;text-align:right">
+    <div class="msg" style="background:rgba(59,130,246,.1);color:var(--accent);border:1px solid rgba(59,130,246,.35);font-size:12px">أدخلي اسم المستخدم والبريد المسجل. سيظهر رمز التحقق في نافذة منبثقة (محلياً).</div>
+    <input id="rs-user" placeholder="اسم المستخدم" autocomplete="off">
+    <input id="rs-email" type="email" placeholder="البريد الإلكتروني المسجل" autocomplete="email" style="direction:ltr">
+    <button class="btn block" onclick="requestOtp()"><i class="fas fa-paper-plane"></i> إرسال رمز التحقق</button>
+    <div id="otp-step" class="hidden" style="margin-top:10px">
+      <input id="rs-otp" placeholder="رمز التحقق (6 أرقام)" autocomplete="off" style="direction:ltr;letter-spacing:4px;text-align:center;font-size:18px">
+      <input id="rs-pass" type="password" placeholder="كلمة المرور الجديدة (8 أحرف على الأقل)" autocomplete="new-password">
+      <input id="rs-pass2" type="password" placeholder="تأكيد كلمة المرور الجديدة" autocomplete="new-password">
+      <button class="btn green block" onclick="doReset()"><i class="fas fa-check"></i> تأكيد وتغيير كلمة المرور</button>
+    </div>
+  </div>
+</div></div>
+
+<!-- ============ تسجيل مؤسسة جديدة ============ -->
+<div id="view-register" class="auth-wrap hidden"><div class="auth-box">
+  <h1>SmartAttend</h1><div class="slogan">تسجيل مؤسسة جديدة</div>
+  <div id="reg-msg"></div>
+  <input id="rg-inst" placeholder="اسم الجامعة / المعهد" autocomplete="organization" required>
+  <input id="rg-user" placeholder="اسم المسؤول" autocomplete="name">
+  <input id="rg-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email" style="direction:ltr" required>
+  <input id="rg-pass" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="new-password" required>
+  <label class="label"><input type="checkbox" style="width:auto;margin:0 0 0 6px" onchange="togglePw(['rg-pass'],this.checked)"> إظهار كلمة المرور</label>
+  <button class="btn green block" style="margin-top:10px" onclick="doRegister()"><i class="fas fa-plus"></i> تسجيل المؤسسة</button>
+  <div style="margin-top:14px"><a href="#" onclick="event.preventDefault();$('view-register').classList.add('hidden');$('view-login').classList.remove('hidden')" style="color:var(--accent);font-size:14px">لديك حساب؟ تسجيل الدخول</a></div>
+</div></div>
+
+<!-- ============ التطبيق ============ -->
+<div id="view-app" class="hidden">
+  <header class="nav no-print"><div class="nav-in">
+    <div class="brand"><img src="logo.png" alt="" onerror="this.remove()"><i class="fas fa-fingerprint"></i> <span id="brand-inst">SmartAttend</span></div>
+    <nav class="tabs">
+      <button class="tab-btn" data-tab="dashboard" onclick="showTab('dashboard')"><i class="fas fa-gauge-high"></i><span>اللوحة</span></button>
+      <button class="tab-btn" data-tab="analytics" onclick="showTab('analytics')"><i class="fas fa-chart-line"></i><span>التحليلات</span></button>
+      <button class="tab-btn" data-tab="rooms" onclick="showTab('rooms')"><i class="fas fa-door-open"></i><span>القاعات</span></button>
+      <button class="tab-btn" data-tab="schedules" onclick="showTab('schedules')"><i class="fas fa-calendar-days"></i><span>الجداول</span></button>
+      <button class="tab-btn" data-tab="students" onclick="showTab('students')"><i class="fas fa-user-graduate"></i><span>الطلاب</span></button>
+      <button class="tab-btn" data-tab="accounts" onclick="showTab('accounts')"><i class="fas fa-users-gear"></i><span>الحسابات</span></button>
+    </nav>
+    <div class="tools">
+      <div class="clock-wrap"><span id="clock">--:--:--</span><small id="slot-badge"></small></div>
+      <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي / النهاري"><i class="fas fa-moon" id="theme-ico"></i></button>
+      <span class="bell-wrap">
+        <button class="icon-btn" onclick="toggleNotif(event)" title="التنبيهات"><i class="fas fa-bell"></i><span id="notif-badge" class="nbadge hidden">0</span></button>
+        <div id="notif-panel" class="notif-panel hidden" onclick="event.stopPropagation()">
+          <div class="notif-head"><b><i class="fas fa-bell"></i> التنبيهات</b>
+            <span><button class="btn sm gray" onclick="markAllRead()">قراءة الكل</button><button class="btn sm red admin-only" onclick="clearNotifs()">مسح</button></span></div>
+          <div id="notif-list"></div>
+        </div>
+      </span>
+      <span class="user-chip"><i class="fas fa-user-circle"></i><span id="who-name"></span><span class="role-tag" id="who-role"></span></span>
+      <button class="icon-btn red" onclick="logout()" title="تسجيل الخروج"><i class="fas fa-right-from-bracket"></i></button>
+    </div>
+  </div></header>
+
+  <main class="wrap">
+    <div id="app-msg"></div>
+
+    <!-- ===== اللوحة ===== -->
+    <section id="tab-dashboard" class="tab">
+      <div class="page-title"><h2><i class="fas fa-gauge-high"></i> لوحة التحكم</h2><span class="sub" id="today-label"></span></div>
+
+      <div class="kpis">
+        <div class="kpi" style="--c:var(--green)"><i class="fas fa-user-check"></i><div><small>حاضرون اليوم</small><b id="k-p">0</b></div></div>
+        <div class="kpi" style="--c:var(--amber)"><i class="fas fa-user-clock"></i><div><small>متأخرون اليوم</small><b id="k-l">0</b></div></div>
+        <div class="kpi" style="--c:var(--red)"><i class="fas fa-user-xmark"></i><div><small>لم يسجلوا اليوم</small><b id="k-a">0</b></div></div>
+        <div class="kpi" style="--c:var(--accent)"><i class="fas fa-percent"></i><div><small>نسبة الحضور</small><b id="k-r">0%</b></div></div>
+        <div class="kpi" style="--c:var(--purple);cursor:pointer" onclick="showTab('students')"><i class="fas fa-users"></i><div><small>إجمالي الطلاب</small><b id="k-t">0</b></div></div>
+        <div class="kpi" style="--c:#0891b2;cursor:pointer" onclick="showTab('rooms')"><i class="fas fa-door-open"></i><div><small>قاعات مشغولة الآن</small><b id="k-rooms">0</b></div></div>
+      </div>
+
+      <div class="panel scan no-print">
+        <h3><i class="fas fa-id-card"></i> تسجيل حضور (قارئ RFID أو يدوياً)</h3>
+        <form onsubmit="event.preventDefault();scanSubmit()" style="display:flex;gap:10px;flex-wrap:wrap">
+          <select id="scan-room" onchange="onScanRoom()" style="margin:0;flex:1;min-width:190px"></select>
+          <input id="scan-uid" placeholder="UID البطاقة" autocomplete="off" style="margin:0;flex:2;min-width:200px">
+          <button class="btn green" style="min-width:130px" type="submit"><i class="fas fa-check"></i> تسجيل</button>
+        </form>
+        <div id="scan-info" class="sub" style="margin-top:8px"></div>
+        <div class="sub">اختاري القاعة التي يوجد فيها هذا القارئ (تُحفظ على هذا الجهاز). قارئ USB يكتب الرقم ويضغط Enter تلقائياً.</div>
+      </div>
+
+      <div class="panel no-print">
+        <h3><i class="fas fa-search"></i> البحث في القوائم</h3>
+        <form class="search-form" onsubmit="event.preventDefault();renderDashboard()">
+          <div><label class="label">اسم الطالب</label><input id="s_name" placeholder="ابحث بالاسم..."></div>
+          <div><label class="label">القسم</label><input id="s_dept" placeholder="rt"></div>
+          <div><label class="label">المستوى</label><input id="s_lvl" placeholder="m1"></div>
+          <div><label class="label">القاعة</label><select id="s_room"></select></div>
+          <div><label class="label">التاريخ</label><input id="s_date" type="date"></div>
+          <div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn" type="submit">بحث</button><button type="button" class="btn gray" onclick="resetSearch()">إعادة</button></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3><i class="fas fa-list"></i> سجل الحضور <span class="sub" id="rows-count"></span></h3>
+        <div class="toolbar no-print">
+          <button class="btn green" onclick="exportExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+          <button class="btn gray" onclick="exportCsv()"><i class="fas fa-file-csv"></i> CSV</button>
+          <button class="btn gray" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <div class="table-wrap scroll-y" style="max-height:520px"><table id="attendance-table"><thead><tr><th>التاريخ</th><th>اسم الطالب</th><th>القسم</th><th>المستوى</th><th>القاعة</th><th>المادة</th><th>وقت الدخول</th><th>الحالة</th></tr></thead><tbody id="attendance-data"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ===== التحليلات ===== -->
+    <section id="tab-analytics" class="tab hidden">
+      <div class="page-title"><h2><i class="fas fa-chart-line"></i> التحليلات</h2><span class="sub">تُحسب من أول تسجيل لكل طالب في اليوم (والقاعات من تسجيلات الحصص)</span></div>
+      <div id="an-warn" class="msg bad hidden">تعذر تحميل مكتبة الرسوم؛ تحتاج هذه الصفحة إلى اتصال بالإنترنت.</div>
+
+      <div class="chart-card">
+        <div class="an-head">
+          <h3><i class="fas fa-clock"></i> التحليل بالساعات</h3>
+          <div class="ctrl">
+            <label class="label">اليوم</label><input type="date" id="an-date" onchange="renderAnalytics(true)">
+            <button class="btn sm gray" onclick="$('an-date').value=todayStr();renderAnalytics(true)">اليوم</button>
+            <label class="label">القاعة</label><select id="an-room" onchange="renderAnalytics(true)"></select>
+          </div>
+        </div>
+        <div class="sum" id="an-hour-sum"></div>
+        <div class="ctitle">وصول الطلاب في كل ساعة، مع المجموع التراكمي</div>
+        <div class="cbox tall"><canvas id="c-hours"></canvas></div>
+        <div class="grid2" style="margin-top:18px">
+          <div><div class="ctitle">الوصول حسب القاعة (في اليوم المختار)</div><div class="cbox"><canvas id="c-slots"></canvas></div></div>
+          <div><div class="ctitle">توزيع الحضور حسب القسم</div><div class="cbox"><canvas id="c-dept"></canvas></div></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="an-head">
+          <h3><i class="fas fa-calendar-days"></i> التحليل بالأيام</h3>
+          <div class="seg" id="an-seg">
+            <button data-n="7" onclick="setRange(7)">7 أيام</button>
+            <button data-n="14" class="on" onclick="setRange(14)">14 يوماً</button>
+            <button data-n="30" onclick="setRange(30)">30 يوماً</button>
+            <button data-n="90" onclick="setRange(90)">90 يوماً</button>
+          </div>
+        </div>
+        <div class="sum" id="an-day-sum"></div>
+        <div class="ctitle">الحضور اليومي ونسبة الحضور</div>
+        <div class="cbox tall"><canvas id="c-days"></canvas></div>
+        <div class="grid2" style="margin-top:18px">
+          <div><div class="ctitle">منحنى إجمالي الطلاب</div><div class="cbox"><canvas id="c-students"></canvas></div></div>
+          <div><div class="ctitle">متوسط الحضور حسب أيام الأسبوع</div><div class="cbox"><canvas id="c-weekday"></canvas></div></div>
+        </div>
+        <div class="grid2" style="margin-top:18px">
+          <div><div class="ctitle">ساعات الذروة خلال الفترة</div><div class="cbox"><canvas id="c-peak"></canvas></div></div>
+          <div><div class="ctitle">الأكثر تأخراً خلال الفترة (عدد مرات التأخر)</div>
+            <div class="table-wrap"><table><thead><tr><th>#</th><th>الطالب</th><th>القسم</th><th>مرات التأخر</th></tr></thead><tbody id="an-late"></tbody></table></div></div>
+        </div>
+        <div class="grid2" style="margin-top:18px">
+          <div><div class="ctitle">ساعات الحصص الأسبوعية لكل قاعة</div><div class="cbox"><canvas id="c-room-load"></canvas></div></div>
+          <div><div class="ctitle">متوسط نسبة امتلاء القاعات خلال الفترة (%)</div><div class="cbox"><canvas id="c-room-occ"></canvas></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== القاعات ===== -->
+    <section id="tab-rooms" class="tab hidden">
+      <div class="page-title"><h2><i class="fas fa-door-open"></i> القاعات</h2><span class="sub" id="rooms-sub"></span></div>
+      <div id="rooms-grid" class="rooms-grid"></div>
+      <div class="grid2 admin-only">
+        <div class="panel">
+          <h3><i class="fas fa-plus"></i> إضافة قاعة</h3>
+          <input id="rm-name" placeholder="اسم القاعة (مثال: S12، Amphi A)">
+          <select id="rm-type"><option>قاعة</option><option>مدرج</option><option>مخبر</option><option>ورشة</option></select>
+          <input id="rm-cap" type="number" min="0" placeholder="السعة (عدد المقاعد، اختياري)">
+          <button class="btn green block" onclick="addRoom()">إضافة القاعة</button>
+        </div>
+        <div class="panel">
+          <h3><i class="fas fa-sliders"></i> إعدادات الحضور</h3>
+          <label class="label">مهلة التأخر: عدد الدقائق بعد بداية الحصة التي يُعتبر بعدها الطالب متأخراً</label>
+          <input id="set-grace" type="number" min="0" max="180">
+          <label class="label">فتح التسجيل قبل بداية الحصة بـ (دقائق)</label>
+          <input id="set-early" type="number" min="0" max="180">
+          <button class="btn block" onclick="saveSettings()">حفظ الإعدادات</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== الجداول ===== -->
+    <section id="tab-schedules" class="tab hidden">
+      <div class="page-title"><h2><i class="fas fa-calendar-days"></i> الجداول الزمنية</h2></div>
+      <div class="panel admin-only">
+        <h3><i class="fas fa-calendar-plus"></i> إضافة حصة إلى قاعة</h3>
+        <div class="grid2">
+          <div>
+            <select id="sc-room"></select>
+            <input id="sc-subject" placeholder="المادة"><input id="sc-teacher" placeholder="الأستاذ">
+          </div>
+          <div>
+            <input id="sc-dept" placeholder="القسم (L3, ...)">
+            <select id="sc-day"><option value="0">الأحد</option><option value="1">الاثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select>
+            <div style="display:flex;gap:10px"><input id="sc-start" type="time"><input id="sc-end" type="time"></div>
+          </div>
+        </div>
+        <button class="btn green block" onclick="addSchedule()">تثبيت الحصة</button>
+        <div class="sub" style="margin-top:6px">يتحقق النظام تلقائياً من تعارض القاعة أو الأستاذ أو القسم في الوقت نفسه.</div>
+      </div>
+      <div class="panel">
+        <div class="an-head"><h3><i class="fas fa-table-cells"></i> الجدول الأسبوعي</h3>
+          <div class="ctrl"><label class="label">القاعة</label><select id="tt-room" onchange="renderSchedules()"></select></div></div>
+        <div id="tt-board" class="tt"></div>
+      </div>
+      <div class="panel">
+        <h3><i class="fas fa-table-list"></i> كل الحصص</h3>
+        <div class="table-wrap scroll-y"><table><thead><tr><th>القاعة</th><th>المادة</th><th>الأستاذ</th><th>القسم</th><th>اليوم</th><th>الوقت</th><th class="admin-only"></th></tr></thead><tbody id="sched-data"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ===== الطلاب ===== -->
+    <section id="tab-students" class="tab hidden">
+      <div class="page-title"><h2><i class="fas fa-user-graduate"></i> الطلاب</h2><span class="sub" id="st-count"></span></div>
+      <div class="panel admin-only">
+        <h3><i class="fas fa-user-plus"></i> إضافة طالب</h3>
+        <div class="grid2">
+          <div><input id="st-name" placeholder="اسم الطالب"><input id="st-uid" placeholder="UID Card"><input id="st-birth" type="date"></div>
+          <div><input id="st-dept" placeholder="القسم"><input id="st-lvl" placeholder="المستوى"><input id="st-img" type="file" accept="image/jpeg,image/png,image/webp"></div>
+        </div>
+        <button class="btn" onclick="addStudent()"><i class="fas fa-floppy-disk"></i> حفظ</button>
+      </div>
+      <div class="panel">
+        <h3><i class="fas fa-users"></i> قائمة الطلاب</h3>
+        <input id="st-filter" placeholder="بحث بالاسم أو UID أو القسم..." oninput="renderStudents()">
+        <div class="table-wrap scroll-y" style="max-height:560px"><table><thead><tr><th>الصورة</th><th>الاسم</th><th>UID</th><th>الميلاد</th><th>القسم</th><th>المستوى</th><th>أيام الحضور (30 يوماً)</th><th>أيام التأخر</th><th class="admin-only"></th></tr></thead><tbody id="students-data"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ===== الحسابات ===== -->
+    <section id="tab-accounts" class="tab hidden">
+      <div class="page-title"><h2><i class="fas fa-users-gear"></i> الحسابات</h2></div>
+      <div class="grid2">
+        <div class="panel">
+          <h3><i class="fas fa-key"></i> تغيير كلمة مروري</h3>
+          <input id="cp-old" type="password" placeholder="كلمة المرور الحالية">
+          <input id="cp-new" type="password" placeholder="الجديدة (8 أحرف على الأقل)">
+          <button class="btn block" onclick="changePass()">تغيير</button>
+        </div>
+        <div class="panel admin-only">
+          <h3><i class="fas fa-user-plus"></i> إضافة مستخدم</h3>
+          <input id="nu-user" placeholder="اسم المستخدم"><input id="nu-email" type="email" placeholder="البريد الإلكتروني" style="direction:ltr"><input id="nu-pass" type="password" placeholder="كلمة المرور">
+          <select id="nu-role"><option value="viewer">مشاهد (قراءة فقط)</option><option value="admin">مسؤول</option></select>
+          <button class="btn block" onclick="addUser()">إضافة</button>
+        </div>
+      </div>
+      <div class="admin-only">
+        <div class="panel">
+          <h3><i class="fas fa-users-gear"></i> المستخدمون</h3>
+          <div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>البريد الإلكتروني</th><th>الصلاحية</th><th></th></tr></thead><tbody id="users-data"></tbody></table></div>
+        </div>
+        <div class="panel">
+          <h3><i class="fas fa-database"></i> النسخ الاحتياطي</h3>
+          <div class="msg bad">البيانات محفوظة في هذا المتصفح فقط. خذي نسخة احتياطية بانتظام، فمسح بيانات المتصفح يحذف كل شيء.</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn green" onclick="backup()"><i class="fas fa-download"></i> تنزيل نسخة احتياطية</button>
+            <button class="btn gray" onclick="$('restore-file').click()"><i class="fas fa-upload"></i> استرجاع نسخة</button>
+            <input id="restore-file" type="file" accept=".json" class="hidden" onchange="restore(this)">
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// ================= الإعدادات =================
+const LEGACY_SLOTS=[['07:45:00','09:30:00','08:15:00'],['09:15:01','11:00:00','09:45:00'],['10:45:01','12:30:00','11:15:00'],['13:45:00','15:30:00','14:15:00'],['15:15:01','17:00:00','15:45:00']];
+const SESSION_TIMEOUT=30*60*1000, MAX_ATT=5, LOCK_MS=10*60*1000, PBKDF2_ITER=150000;
+const DB_KEY='sa_db', LOCK_KEY='sa_lock', SESS_KEY='sa_sess', THEME_KEY='sa_theme', ROOM_KEY='sa_scanroom';
+const AR_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const PALETTE=['#3b82f6','#16a34a','#f59e0b','#7c3aed','#dc2626','#0891b2','#db2777','#65a30d','#ea580c','#64748b'];
+
+// ================= أدوات =================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const nowTime=()=>{const d=new Date();return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
+const toMin=t=>{const p=String(t).split(':');return(+p[0])*60+(+p[1]||0)+(+p[2]||0)/60};
+const minOfDate=d=>d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
+const fmtMin=m=>`${pad(Math.floor(m/60))}:${pad(Math.floor(m%60))}`;
+const normUid=u=>String(u).replace(/\s/g,'').toUpperCase();
+const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+const hex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+const unhex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+
+// هيكل البيانات الجديد: دعم المؤسسات المتعددة
+const emptyDb=()=>({v:3,tenants:[],students:[],attendance:[],schedules:[],notifications:[],rooms:[],settings:{grace:30,early:15}});
+
+function normalize(d){
+  const out={v:3,tenants:d.tenants||[],students:d.students||[],attendance:d.attendance||[],schedules:d.schedules||[],notifications:d.notifications||[],rooms:d.rooms||[],settings:Object.assign({grace:30,early:15},d.settings||{})};
+  if(d.v!==3){
+    // ترحيل البيانات القديمة إلى مؤسسة افتراضية
+    let defaultTenant = out.tenants.find(t => t.id === 'default');
+    if(!defaultTenant && d.users && d.users.length > 0) {
+       defaultTenant = { id: 'default', name: 'المؤسسة الأولى', users: d.users };
+       out.tenants.push(defaultTenant);
+       out.students.forEach(x => x.tenantId = 'default');
+       out.attendance.forEach(x => x.tenantId = 'default');
+       out.schedules.forEach(x => x.tenantId = 'default');
+       out.rooms.forEach(x => x.tenantId = 'default');
+       out.notifications.forEach(x => x.tenantId = 'default');
+    }
+  }
+  return out;
+}
+function loadDb(){
+  let d=null;try{d=JSON.parse(localStorage.getItem(DB_KEY))}catch(e){}
+  if(!d)return emptyDb();
+  const out=normalize(d);
+  if(d.v!==3){try{localStorage.setItem(DB_KEY,JSON.stringify(out))}catch(e){}}
+  return out;
+}
+let db=loadDb();
+const saveDb=()=>localStorage.setItem(DB_KEY,JSON.stringify(db));
+
+async function hashPw(pw,saltHex){
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:unhex(saltHex),iterations:PBKDF2_ITER,hash:'SHA-256'},key,256);
+  return hex(bits);
+}
+async function makeUser(username,pw,role){
+  const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+  return{id:rid(),username,role,salt,hash:await hashPw(pw,salt)};
+}
+function timingEq(a,b){if(a.length!==b.length)return false;let r=0;for(let i=0;i<a.length;i++)r|=a.charCodeAt(i)^b.charCodeAt(i);return r===0}
+const validUser=u=>/^[A-Za-z0-9_.\- ]{3,30}$/.test(u);
+const validUid=u=>/^[A-Za-z0-9 ]{4,32}$/.test(u);
+const validEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+
+// ================= أدوات OTP =================
+const OTP_KEY='sa_otp';
+function getOtpStore(){try{return JSON.parse(localStorage.getItem(OTP_KEY))||{}}catch(e){return{}}}
+function setOtpStore(o){localStorage.setItem(OTP_KEY,JSON.stringify(o))}
+function genOtp(){return String(Math.floor(100000+Math.random()*900000))}
+
+function flash(id,text,ok=false){const el=$(id);el.innerHTML=text?`<div class="msg ${ok?'ok':'bad'}">${esc(text)}</div>`:'';if(ok&&text)setTimeout(()=>{el.innerHTML=''},4000)}
+
+// ================= الجلسة =================
+const getSess=()=>{try{return JSON.parse(sessionStorage.getItem(SESS_KEY))}catch(e){return null}};
+function setSess(u,tenantId){sessionStorage.setItem(SESS_KEY,JSON.stringify({id:u.id,username:u.username,role:u.role,tenantId,last:Date.now()}))}
+function touch(){const s=getSess();if(s){s.last=Date.now();sessionStorage.setItem(SESS_KEY,JSON.stringify(s))}}
+function currentUser(){
+  const s=getSess();if(!s)return null;
+  if(Date.now()-s.last>SESSION_TIMEOUT){sessionStorage.removeItem(SESS_KEY);return null}
+  const tenant = db.tenants.find(t=>t.id===s.tenantId);
+  if(!tenant) return null;
+  const u=tenant.users.find(x=>x.id===s.id);
+  return u?{id:u.id,username:u.username,role:u.role,tenantId:tenant.id}:null;
+}
+const isAdmin=()=>currentUser()?.role==='admin';
+function requireAdmin(){if(!isAdmin()){flash('app-msg','هذه العملية للمسؤول فقط');return false}return true}
+['click','keydown'].forEach(ev=>document.addEventListener(ev,touch));
+setInterval(()=>{if(!$('view-app').classList.contains('hidden')&&!currentUser()){logout(true)}},15000);
+
+// ================= الإعداد الأول والدخول =================
+function togglePw(ids,show){ids.forEach(i=>$(i).type=show?'text':'password')}
+function findUserAll(name){
+  const n = String(name).toLowerCase().trim();
+  for(const t of db.tenants){
+    const u = t.users.find(x=>x.username.toLowerCase().trim()===n);
+    if(u) return {user:u, tenant:t};
+  }
+  return null;
+}
+function findUserInTenant(name, tenantId){
+  const t = db.tenants.find(x=>x.id===tenantId);
+  return t ? t.users.find(x=>x.username.toLowerCase().trim()===String(name).toLowerCase().trim()) : null;
+}
+
+function genRecovery(){
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(b,x=>A[x%32]).join('').match(/.{4}/g).join('-');
+}
+async function setRecovery(user){
+  const code=genRecovery();
+  user.recSalt=hex(crypto.getRandomValues(new Uint8Array(16)));
+  user.recHash=await hashPw(code,user.recSalt);
+  return code;
+}
+const codeBox=code=>`<div style="font-size:21px;font-weight:bold;letter-spacing:2px;direction:ltr;background:rgba(241,196,15,.12);border:2px dashed #f1c40f;padding:14px;border-radius:8px;margin:12px 0">${esc(code)}</div>`;
+
+async function doSetup(){
+  const u=$('su-user').value.trim(),em=$('su-email').value.trim(),p=$('su-pass').value,p2=$('su-pass2').value;
+  if(!validUser(u))return flash('setup-msg','اسم المستخدم: 3-30 حرفاً لاتينياً/أرقام/مسافة/_ . -');
+  if(!validEmail(em))return flash('setup-msg','البريد الإلكتروني غير صالح');
+  if(p.length<8)return flash('setup-msg','كلمة المرور يجب ألا تقل عن 8 أحرف');
+  if(p!==p2)return flash('setup-msg','كلمتا المرور غير متطابقتين');
+  if(db.tenants.length>0)return init();
+  const user=await makeUser(u,p,'admin');
+  user.email=em;
+  const code=await setRecovery(user);
+  
+  const tenant = { id: rid(), name: 'المؤسسة الأولى', users: [user] };
+  db.tenants.push(tenant);
+  saveDb();
+  
+  $('setup-box').innerHTML=`<h1>SmartAttend</h1><div class="msg ok">تم إنشاء الحساب. البريد المسجل: <b>${esc(em)}</b> — احفظي رمز الاسترجاع التالي في مكان آمن؛ يظهر مرة واحدة فقط.</div>${codeBox(code)}<button class="btn block" onclick="init()">تم، متابعة</button>`;
+}
+
+async function doRegister(){
+  const inst=$('rg-inst').value.trim(), u=$('rg-user').value.trim(), em=$('rg-email').value.trim(), p=$('rg-pass').value;
+  if(!inst) return flash('reg-msg','اسم المؤسسة مطلوب');
+  if(!validUser(u))return flash('reg-msg','اسم المسؤول: 3-30 حرفاً لاتينياً/أرقام/مسافة');
+  if(!validEmail(em))return flash('reg-msg','البريد الإلكتروني غير صالح');
+  if(p.length<8)return flash('reg-msg','كلمة المرور يجب ألا تقل عن 8 أحرف');
+  
+  if(findUserAll(u)) return flash('reg-msg','اسم المستخدم محجوز في مؤسسة أخرى. يرجى اختيار اسم آخر.');
+  if(db.tenants.some(t=>t.name.toLowerCase() === inst.toLowerCase())) return flash('reg-msg','اسم المؤسسة موجود مسبقاً. اختاري اسماً آخر.');
+
+  const user = await makeUser(u, p, 'admin');
+  user.email = em;
+  const code = await setRecovery(user);
+  
+  const tenant = { id: rid(), name: inst, users: [user] };
+  db.tenants.push(tenant);
+  saveDb();
+  
+  $('view-register').innerHTML = `<h1>SmartAttend</h1><div class="msg ok">تم تسجيل المؤسسة <b>${esc(inst)}</b> بنجاح.<br>احفظي رمز الاسترجاع التالي:</div>${codeBox(code)}<button class="btn block" onclick="init()">تم، تسجيل الدخول</button>`;
+}
+
+async function requestOtp(){
+  const u=$('rs-user').value.trim(),em=$('rs-email').value.trim();
+  if(!validUser(u))return flash('login-msg','اسم المستخدم غير صالح');
+  if(!validEmail(em))return flash('login-msg','البريد الإلكتروني غير صالح');
+  const found = findUserAll(u);
+  if(!found)return flash('login-msg','لا يوجد مستخدم بهذا الاسم');
+  const user = found.user;
+  if(!user.email)return flash('login-msg','هذا الحساب لا يملك بريداً مسجلاً. اطلبي من المسؤول إضافته من تبويب "الحسابات" ثم أعيدي المحاولة.');
+  if(String(user.email).toLowerCase()!==em.toLowerCase())
+    return flash('login-msg','البريد لا يطابق البريد المسجل لهذا المستخدم');
+  const code=genOtp();
+  const store=getOtpStore();
+  // نستخدم المفتاح username@tenantId للفصل بين المؤسسات
+  store[u.toLowerCase()+'@'+found.tenant.id]={code, exp:Date.now()+10*60*1000};
+  setOtpStore(store);
+  $('login-msg').innerHTML=`<div class="msg ok" style="text-align:right">
+    تم توليد رمز تحقق للبريد <b>${esc(user.email)}</b>.<br>
+    <span style="font-size:12px">(في النسخة المحلية يظهر هنا لأن لا يوجد سيرفر بريد. في النسخة السحابية يُرسل إلى بريدك.)</span>
+    <div style="margin-top:8px;font-size:26px;font-weight:bold;letter-spacing:6px;text-align:center;direction:ltr;background:rgba(241,196,15,.15);border:2px dashed #f1c40f;padding:10px;border-radius:8px">${code}</div>
+    <div style="font-size:12px;margin-top:6px">صالح لمدة 10 دقائق. انسخيه وأدخليه في الخطوة التالية.</div>
+  </div>`;
+  $('otp-step').classList.remove('hidden');
+}
+
+async function doReset(){
+  const u=$('rs-user').value.trim();
+  const otp=$('rs-otp').value.trim();
+  const np=$('rs-pass').value, np2=$('rs-pass2').value;
+  if(np.length<8)return flash('login-msg','كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف');
+  if(np!==np2)return flash('login-msg','كلمتا المرور غير متطابقتين');
+  
+  const found = findUserAll(u);
+  if(!found) return flash('login-msg','لا يوجد مستخدم بهذا الاسم');
+  
+  const store=getOtpStore();
+  const key = u.toLowerCase()+'@'+found.tenant.id;
+  const rec=store[key];
+  if(!rec||rec.code!==otp)return flash('login-msg','رمز التحقق غير صحيح');
+  if(Date.now()>rec.exp){delete store[key];setOtpStore(store);return flash('login-msg','انتهت صلاحية الرمز، اطلبي رمزاً جديداً')}
+  
+  const user = found.user;
+  user.salt=hex(crypto.getRandomValues(new Uint8Array(16)));user.hash=await hashPw(np,user.salt);
+  const nc=await setRecovery(user);
+  delete store[key];setOtpStore(store);
+  saveDb();localStorage.removeItem(LOCK_KEY);
+  $('reset-box').classList.add('hidden');
+  $('otp-step').classList.add('hidden');
+  $('login-msg').innerHTML=`<div class="msg ok">تم تغيير كلمة المرور. هذا رمز الاسترجاع الجديد (الرمز القديم لم يعد صالحاً)، احفظيه:</div>${codeBox(nc)}`;
+}
+
+async function doLogin(){
+  const u=$('li-user').value.trim(),p=$('li-pass').value;
+  let lock;try{lock=JSON.parse(localStorage.getItem(LOCK_KEY))||{fails:[]}}catch(e){lock={fails:[]}}
+  lock.fails=lock.fails.filter(t=>Date.now()-t<LOCK_MS);
+  if(lock.fails.length>=MAX_ATT){
+    const mins=Math.ceil((LOCK_MS-(Date.now()-lock.fails[0]))/60000);
+    return flash('login-msg',`تم قفل الدخول مؤقتاً. حاولي بعد ${mins} دقيقة.`);
+  }
+  
+  // يبحث في كل المؤسسات عن المستخدم
+  const found = findUserAll(u);
+  const user = found ? found.user : null;
+  
+  // تصحيح خطأ تسجيل الدخول: استخدام salt الافتراضي في حال عدم وجود المستخدم
+  const salt = user ? user.salt : '00'.repeat(16);
+  const h = await hashPw(p, salt);
+  
+  if(user && timingEq(h, user.hash)){
+    localStorage.removeItem(LOCK_KEY);
+    setSess(user, found.tenant.id);
+    $('li-pass').value='';
+    init();
+  }else{
+    lock.fails.push(Date.now());localStorage.setItem(LOCK_KEY,JSON.stringify(lock));
+    flash('login-msg',`اسم المستخدم أو كلمة المرور غير صحيحة. (محاولات متبقية: ${Math.max(0,MAX_ATT-lock.fails.length)})`);
+  }
+}
+function logout(expired){
+  sessionStorage.removeItem(SESS_KEY);init();
+  if(expired)flash('login-msg','انتهت الجلسة بسبب الخمول، سجّلي الدخول من جديد');
+}
+
+// ================= السمة =================
+function applyTheme(){
+  const t=localStorage.getItem(THEME_KEY)||'light';
+  document.documentElement.dataset.theme=t;
+  const i=$('theme-ico');if(i)i.className='fas '+(t==='dark'?'fa-sun':'fa-moon');
+}
+function toggleTheme(){
+  localStorage.setItem(THEME_KEY,document.documentElement.dataset.theme==='dark'?'light':'dark');
+  applyTheme();
+  if(!$('tab-analytics').classList.contains('hidden'))renderAnalytics(true);
+}
+
+// ================= التوجيه =================
+let timer=null;
+function init(){
+  db=loadDb();
+  ['view-setup','view-login','view-register','view-app'].forEach(v=>$(v).classList.add('hidden'));
+  clearInterval(timer);
+  applyTheme();
+  
+  if(db.tenants.length===0){$('view-setup').classList.remove('hidden');return}
+  
+  const me=currentUser();
+  if(!me){$('view-login').classList.remove('hidden');return}
+  
+  $('view-app').classList.remove('hidden');
+  
+  const tenant = db.tenants.find(t=>t.id===me.tenantId);
+  $('brand-inst').textContent = tenant.name;
+  
+  $('who-name').textContent=me.username;
+  $('who-role').textContent=me.role==='admin'?'مسؤول':'مشاهد';
+  document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',me.role!=='admin'));
+  
+  if(!$('an-date').value)$('an-date').value=todayStr();
+  showTab('dashboard');tick();
+  timer=setInterval(()=>{
+    const a=document.activeElement.tagName;
+    if(a==='INPUT'||a==='SELECT')return;
+    db=loadDb();
+    if(!$('tab-dashboard').classList.contains('hidden')){renderDashboard();updateBadge()}
+    else if(!$('tab-analytics').classList.contains('hidden'))renderAnalytics(false);
+    else if(!$('tab-rooms').classList.contains('hidden'))renderRooms();
+  },3000);
+}
+
+// دالة مساعدة لتصفية بيانات المؤسسة الحالية
+function myTenantId() {
+  const s = getSess();
+  return s ? s.tenantId : null;
+}
+
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!=='tab-'+t));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  flash('app-msg','');
+  db=loadDb();
+  fillRoomSelects();
+  if(t==='dashboard'){renderDashboard();updateBadge()}
+  if(t==='analytics')renderAnalytics(true);
+  if(t==='rooms'){$('set-grace').value=db.settings.grace;$('set-early').value=db.settings.early;renderRooms()}
+  if(t==='students')renderStudents();
+  if(t==='schedules')renderSchedules();
+  if(t==='accounts')renderUsers();
+}
+
+// ================= القاعات =================
+function findSession(roomId,day,m){
+  const early=db.settings.early;
+  const c=db.schedules.filter(s=>s.roomId===roomId&&s.dayIdx===day&&m>=toMin(s.start)-early&&m<=toMin(s.end));
+  if(!c.length)return null;
+  c.sort((a,b)=>toMin(b.start)-toMin(a.start));
+  return c.find(s=>toMin(s.start)<=m)||c[c.length-1];
+}
+function roomState(room,now){
+  const m=minOfDate(now),d=now.getDay();
+  const list=db.schedules.filter(s=>s.roomId===room.id&&s.dayIdx===d).sort((a,b)=>toMin(a.start)-toMin(b.start));
+  return{cur:list.find(s=>m>=toMin(s.start)&&m<=toMin(s.end)),next:list.find(s=>toMin(s.start)>m)};
+}
+function sessionCount(schedId,date){
+  const set=new Set();
+  for(const a of db.attendance)if(a.schedId===schedId&&a.date===date)set.add(normUid(a.uid));
+  return set.size;
+}
+const legacyStatus=t=>{const s=LEGACY_SLOTS.find(x=>t>=x[0]&&t<=x[1]);return(s&&t>s[2])?'Late':'Present'};
+const recStatus=a=>a.status||legacyStatus(a.time);
+const dayLabel=s=>s.dayIdx>=0?AR_DAYS[s.dayIdx]:'غير محدد';
+
+function fillRoomSelects(){
+  const tid = myTenantId();
+  const myRooms = db.rooms.filter(r=>r.tenantId === tid);
+  const opts=myRooms.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+  const set=(id,html,def)=>{const el=$(id),v=el.value;el.innerHTML=html;if([...el.options].some(o=>o.value===v))el.value=v;else if(def!==undefined)el.value=def};
+  set('s_room','<option value="">كل القاعات</option>'+opts,'');
+  set('an-room','<option value="">كل القاعات</option>'+opts,'');
+  set('tt-room','<option value="all">كل القاعات</option>'+opts,'all');
+  set('sc-room','<option value="">اختاري القاعة</option>'+opts,'');
+  set('scan-room','<option value="">— اختاري القاعة —</option>'+opts,'');
+  if(!$('scan-room').value){const saved=localStorage.getItem(ROOM_KEY);if(saved&&myRooms.some(r=>r.id===saved))$('scan-room').value=saved}
+  updateScanInfo();
+}
+function onScanRoom(){localStorage.setItem(ROOM_KEY,$('scan-room').value);updateScanInfo()}
+function updateScanInfo(){
+  const el=$('scan-info');if(!el)return;
+  const tid = myTenantId();
+  const myRooms = db.rooms.filter(r=>r.tenantId === tid);
+  if(!myRooms.length){el.textContent='لا توجد قاعات بعد: أضيفيها من تبويب "القاعات" أولاً.';return}
+  const rid0=$('scan-room').value;
+  if(!rid0){el.textContent='اختاري القاعة التي يوجد فيها قارئ البطاقات.';return}
+  const room=myRooms.find(r=>r.id===rid0);if(!room){el.textContent='';return}
+  const now=new Date(),s=findSession(rid0,now.getDay(),minOfDate(now));
+  el.innerHTML=s
+    ?`الحصة الجارية في <b>${esc(room.name)}</b>: <b>${esc(s.subject)}</b> — ${esc(s.teacher||'-')} (${esc(s.start)}–${esc(s.end)}). التأخر بعد ${fmtMin(toMin(s.start)+db.settings.grace)}.`
+    :`لا توجد حصة مجدولة الآن في <b>${esc(room.name)}</b>؛ سيُسجَّل الحضور "خارج الجدول".`;
+}
+
+function tick(){
+  const el=$('clock');if(!el)return;
+  const d=new Date();el.textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const tid = myTenantId();
+  const myRooms = db.rooms.filter(r=>r.tenantId === tid);
+  const busy=myRooms.filter(r=>roomState(r,d).cur).length;
+  $('slot-badge').textContent=myRooms.length?`${busy} من ${myRooms.length} قاعات مشغولة`:'لا توجد قاعات';
+  updateScanInfo();
+}
+setInterval(tick,1000);
+
+// ================= الحضور =================
+function scanSubmit(){
+  const uid=$('scan-uid').value.trim();$('scan-uid').value='';
+  if(!uid)return;
+  if(!validUid(uid))return flash('app-msg','UID غير صالح (4-32 حرفاً/رقماً)');
+  db=loadDb();
+  const tid = myTenantId();
+  const myRooms = db.rooms.filter(r=>r.tenantId === tid);
+  if(!myRooms.length)return flash('app-msg','أضيفي قاعة أولاً من تبويب "القاعات"');
+  const roomId=$('scan-room').value;
+  const room=myRooms.find(r=>r.id===roomId);
+  if(!room)return flash('app-msg','اختاري القاعة التي يوجد فيها القارئ');
+  
+  const now=new Date(),date=todayStr(now),time=nowTime();
+  const sess=findSession(roomId,now.getDay(),minOfDate(now));
+  const st=db.students.find(s=>s.tenantId === tid && normUid(s.uid)===normUid(uid));
+  const dup=db.attendance.some(a=>a.tenantId === tid && normUid(a.uid)===normUid(uid)&&a.date===date&&(sess?a.schedId===sess.id:(a.roomId===roomId&&!a.schedId)));
+  if(dup){
+    notify('duplicate',`محاولة تسجيل مكررة: ${st?st.name:uid} في ${room.name} (${time})`);
+    return flash('app-msg','تم تسجيل هذه البطاقة مسبقاً في هذه الحصة');
+  }
+  const status=sess?(minOfDate(now)>toMin(sess.start)+db.settings.grace?'Late':'Present'):'Off';
+  db.attendance.push({tenantId: tid, uid,date,time,roomId,schedId:sess?sess.id:'',status});saveDb();
+  flash('app-msg',`تم تسجيل الحضور: ${st?st.name:'بطاقة غير مسجلة'} — ${room.name} — ${time}`,true);
+  if(!st)notify('unknown',`بطاقة غير مسجلة لأي طالب: ${uid} (${room.name})`);
+  else if(status==='Late'){notify('late',`${st.name} تأخر عن حصة ${sess.subject} في ${room.name} (${time})`);lateStreakCheck(st)}
+  else if(status==='Off')notify('offschedule',`${st.name} سجّل في ${room.name} خارج أي حصة مجدولة (${time})`);
+  if(sess&&room.capacity>0&&sessionCount(sess.id,date)===room.capacity+1)
+    notify('overcap',`تجاوز عدد الحاضرين سعة ${room.name} (${room.capacity}) في حصة ${sess.subject}`);
+  renderDashboard();
+  $('scan-uid').focus();
+}
+
+function computeRows(f){
+  const tid = myTenantId();
+  const sm=new Map(db.students.filter(x=>x.tenantId===tid).map(s=>[normUid(s.uid),s]));
+  const rm=new Map(db.rooms.filter(x=>x.tenantId===tid).map(r=>[r.id,r]));
+  const sc=new Map(db.schedules.filter(x=>x.tenantId===tid).map(s=>[s.id,s]));
+  const map=new Map();
+  for(const a of db.attendance.filter(x=>x.tenantId===tid)){
+    const k=normUid(a.uid)+'|'+a.date+'|'+(a.schedId||('o'+(a.roomId||'L')));
+    const c=map.get(k);if(!c||a.time<c.time)map.set(k,a);
+  }
+  let rows=[...map.values()].map(a=>{
+    const st=sm.get(normUid(a.uid)),r0=rm.get(a.roomId),s0=sc.get(a.schedId);
+    return{uid:a.uid,date:a.date,time:a.time,roomId:a.roomId||'',schedId:a.schedId||'',status:recStatus(a),name:st?.name,dept:st?.department,level:st?.level,room:r0?.name,subject:s0?.subject};
+  });
+  if(f){
+    const has=(v,q)=>String(v??'').toLowerCase().includes(q.toLowerCase());
+    if(f.name)rows=rows.filter(r=>has(r.name,f.name));
+    if(f.dept)rows=rows.filter(r=>has(r.dept,f.dept));
+    if(f.lvl)rows=rows.filter(r=>has(r.level,f.lvl));
+    if(f.room)rows=rows.filter(r=>r.roomId===f.room);
+    if(f.date)rows=rows.filter(r=>r.date===f.date);
+  }
+  return rows.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+}
+function firstOfDay(rows){
+  const m=new Map();
+  for(const r of rows){const k=normUid(r.uid)+'|'+r.date,c=m.get(k);if(!c||r.time<c.time)m.set(k,r)}
+  return [...m.values()];
+}
+function statusBadge(s){
+  if(s==='Late')return '<span class="badge late">متأخر</span>';
+  if(s==='Off')return '<span class="badge off">خارج الجدول</span>';
+  return '<span class="badge present">حاضر</span>';
+}
+
+function renderDashboard(){
+  const f={name:$('s_name').value.trim(),dept:$('s_dept').value.trim(),lvl:$('s_lvl').value.trim(),room:$('s_room').value,date:$('s_date').value};
+  const anyFilter=f.name||f.dept||f.lvl||f.room||f.date;
+  const all=computeRows(null);
+  let rows=computeRows(f);
+  if(!anyFilter)rows=rows.filter(r=>r.date===todayStr());
+  const shown=rows.slice(0,500);
+  $('rows-count').textContent=`(${rows.length} سجل${rows.length>500?'، يُعرض أول 500':''})`;
+  $('attendance-data').innerHTML=shown.length?shown.map(r=>`<tr><td><span class="date-tag">${esc(r.date)}</span></td><td>${esc(r.name??'غير مسجل')}</td><td>${esc(r.dept??'-')}</td><td>${esc(r.level??'-')}</td><td>${esc(r.room??'-')}</td><td>${esc(r.subject??'-')}</td><td>${esc(r.time)}</td><td>${statusBadge(r.status)}</td></tr>`).join(''):`<tr><td colspan="8" style="padding:22px;color:var(--muted)">لا توجد نتائج مطابقة حالياً.</td></tr>`;
+
+  const tid = myTenantId();
+  const myStudents = db.students.filter(s=>s.tenantId === tid);
+  const td=firstOfDay(all.filter(r=>r.date===todayStr()));
+  const l=td.filter(r=>r.status==='Late').length,p=td.length-l,tot=myStudents.length;
+  $('k-p').textContent=p;$('k-l').textContent=l;$('k-a').textContent=Math.max(0,tot-td.length);$('k-t').textContent=tot;
+  $('k-r').textContent=(tot?Math.min(100,Math.round(td.length/tot*100)):0)+'%';
+  const now=new Date();
+  $('k-rooms').textContent=db.rooms.filter(r=>r.tenantId===tid && roomState(r,now).cur).length;
+  $('today-label').textContent=`${AR_DAYS[now.getDay()]} — ${todayStr()}`;
+}
+function resetSearch(){['s_name','s_dept','s_lvl','s_date'].forEach(i=>$(i).value='');$('s_room').value='';renderDashboard()}
+
+function exportExcel(){
+  if(typeof XLSX==='undefined')return flash('app-msg','مكتبة Excel تحتاج اتصالاً بالإنترنت لتحميلها');
+  const t=$('attendance-table');
+  const headers=[...t.querySelectorAll('thead th')].map(x=>x.innerText.trim());
+  const rows=[...t.querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('td')].map(td=>td.innerText.trim()));
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([headers,...rows]);
+  ws['!cols']=[{wch:14},{wch:25},{wch:10},{wch:10},{wch:14},{wch:20},{wch:14},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws,'Attendance');XLSX.writeFile(wb,'Attendance_Report.xlsx');
+}
+function exportCsv(){
+  const t=$('attendance-table');
+  const line=cells=>cells.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',');
+  const out=[line([...t.querySelectorAll('thead th')].map(x=>x.innerText.trim()))];
+  t.querySelectorAll('tbody tr').forEach(tr=>out.push(line([...tr.querySelectorAll('td')].map(td=>td.innerText.trim()))));
+  const blob=new Blob(['﻿'+out.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`attendance-${todayStr()}.csv`;a.click();URL.revokeObjectURL(a.href);
+}
+
+// ================= التحليلات =================
+const anState={days:14};
+const charts={};
+function chartTheme(){
+  const dark=document.documentElement.dataset.theme==='dark';
+  Chart.defaults.color=dark?'#cbd5e1':'#475569';
+  Chart.defaults.borderColor=dark?'#334155':'#e2e8f0';
+  Chart.defaults.font.family="'Segoe UI',Tahoma,sans-serif";
+}
+function mkChart(id,cfg,anim){
+  if(charts[id])charts[id].destroy();
+  cfg.options=Object.assign({responsive:true,maintainAspectRatio:false},cfg.options||{});
+  if(!anim)cfg.options.animation=false;
+  charts[id]=new Chart($(id),cfg);
+}
+function setRange(n){
+  anState.days=n;
+  document.querySelectorAll('#an-seg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
+  renderAnalytics(true);
+}
+const intAxis={beginAtZero:true,ticks:{precision:0}};
+
+function renderAnalytics(anim){
+  if(typeof Chart==='undefined'){$('an-warn').classList.remove('hidden');return}
+  $('an-warn').classList.add('hidden');
+  chartTheme();
+  const all=computeRows(null);
+  const first=firstOfDay(all);
+  const byDate={};first.forEach(r=>{(byDate[r.date]=byDate[r.date]||[]).push(r)});
+
+  const tid = myTenantId();
+  const myRooms = db.rooms.filter(r=>r.tenantId === tid);
+  const myStudents = db.students.filter(r=>r.tenantId === tid);
+
+  /* ---------- بالساعات ---------- */
+  const d=$('an-date').value||todayStr(),roomSel=$('an-room').value;
+  const sessD=all.filter(r=>r.date===d);
+  const rowsD=roomSel?sessD.filter(r=>r.roomId===roomSel):firstOfDay(sessD);
+  let h0=7,h1=17;
+  rowsD.forEach(r=>{const h=+r.time.slice(0,2);if(h<h0)h0=h;if(h>h1)h1=h});
+  const hl=[],hp=[],hlt=[];
+  for(let h=h0;h<=h1;h++){hl.push(pad(h)+':00');hp.push(0);hlt.push(0)}
+  rowsD.forEach(r=>{const i=+r.time.slice(0,2)-h0;if(r.status==='Late')hlt[i]++;else hp[i]++});
+  let run=0;const cum=hp.map((v,i)=>{run+=v+hlt[i];return run});
+  const tots=hp.map((v,i)=>v+hlt[i]),mx=Math.max(...tots);
+  const lateD=hlt.reduce((a,b)=>a+b,0);
+  $('an-hour-sum').innerHTML=rowsD.length
+    ?`<span>إجمالي الوصول: <b>${rowsD.length}</b></span><span>ساعة الذروة: <b>${hl[tots.indexOf(mx)]}</b> (${mx} طالباً)</span><span>في الوقت: <b>${rowsD.length-lateD}</b></span><span>متأخرون: <b>${lateD}</b></span>`
+    :`<span>لا توجد تسجيلات بتاريخ ${esc(d)}</span>`;
+  mkChart('c-hours',{type:'bar',data:{labels:hl,datasets:[
+    {label:'في الوقت',data:hp,backgroundColor:'#16a34a',stack:'s',borderRadius:4},
+    {label:'متأخر',data:hlt,backgroundColor:'#f59e0b',stack:'s',borderRadius:4},
+    {label:'المجموع التراكمي',data:cum,type:'line',borderColor:'#3b82f6',backgroundColor:'#3b82f6',tension:.3,yAxisID:'y1',pointRadius:3}
+  ]},options:{interaction:{mode:'index',intersect:false},scales:{x:{stacked:true},y:Object.assign({stacked:true},intAxis),y1:{position:'right',beginAtZero:true,grid:{drawOnChartArea:false},ticks:{precision:0}}}}},anim);
+
+  const rmap=new Map();
+  sessD.forEach(r=>{const k=r.room||'بدون قاعة';const o=rmap.get(k)||{p:0,l:0};if(r.status==='Late')o.l++;else o.p++;rmap.set(k,o)});
+  const rk=[...rmap.keys()];
+  mkChart('c-slots',{type:'bar',data:{labels:rk.length?rk:['لا بيانات'],datasets:[
+    {label:'في الوقت',data:rk.map(k=>rmap.get(k).p),backgroundColor:'#16a34a',borderRadius:4},
+    {label:'متأخر',data:rk.map(k=>rmap.get(k).l),backgroundColor:'#f59e0b',borderRadius:4}
+  ]},options:{scales:{x:{stacked:true},y:Object.assign({stacked:true},intAxis)}}},anim);
+
+  const dm={};rowsD.forEach(r=>{const k=r.dept||'غير مسجل';dm[k]=(dm[k]||0)+1});
+  const dk=Object.keys(dm);
+  mkChart('c-dept',{type:'doughnut',data:{labels:dk.length?dk:['لا بيانات'],datasets:[{data:dk.length?dk.map(k=>dm[k]):[1],backgroundColor:dk.length?dk.map((_,i)=>PALETTE[i%PALETTE.length]):['#cbd5e1'],borderWidth:0}]},options:{cutout:'60%',plugins:{legend:{position:'bottom'}}}},anim);
+
+  /* ---------- بالأيام ---------- */
+  const n=anState.days;
+  const dates=[],dlab=[],dp=[],dlt=[],drate=[],dtot=[];
+  for(let i=n-1;i>=0;i--){
+    const dt=new Date();dt.setDate(dt.getDate()-i);const ds=todayStr(dt);
+    const day=byDate[ds]||[];
+    const l=day.filter(r=>r.status==='Late').length,p=day.length-l;
+    const tot=myStudents.filter(s=>!s.created||s.created<=ds).length;
+    dates.push(ds);dlab.push(ds.slice(5));dp.push(p);dlt.push(l);dtot.push(tot);
+    drate.push(tot?Math.min(100,Math.round(day.length/tot*100)):0);
+  }
+  const active=dates.map((ds,i)=>dp[i]+dlt[i]>0?i:-1).filter(i=>i>=0);
+  const avgAtt=active.length?(active.reduce((s,i)=>s+dp[i]+dlt[i],0)/active.length).toFixed(1):'0';
+  const avgRate=active.length?Math.round(active.reduce((s,i)=>s+drate[i],0)/active.length):0;
+  const totLate=dlt.reduce((a,b)=>a+b,0),totAll=dp.reduce((a,b)=>a+b,0)+totLate;
+  $('an-day-sum').innerHTML=`<span>أيام فيها تسجيل: <b>${active.length}</b> من ${n}</span><span>متوسط الحضور اليومي: <b>${avgAtt}</b></span><span>متوسط نسبة الحضور: <b>${avgRate}%</b></span><span>نسبة الانضباط: <b>${totAll?Math.round((totAll-totLate)/totAll*100):0}%</b></span>`;
+
+  mkChart('c-days',{type:'bar',data:{labels:dlab,datasets:[
+    {label:'في الوقت',data:dp,backgroundColor:'#16a34a',stack:'s',borderRadius:3},
+    {label:'متأخر',data:dlt,backgroundColor:'#f59e0b',stack:'s',borderRadius:3},
+    {label:'نسبة الحضور %',data:drate,type:'line',borderColor:'#7c3aed',backgroundColor:'#7c3aed',tension:.3,yAxisID:'y1',pointRadius:n>30?0:3}
+  ]},options:{interaction:{mode:'index',intersect:false},scales:{x:{stacked:true,ticks:{maxTicksLimit:15}},y:Object.assign({stacked:true},intAxis),y1:{position:'right',min:0,max:100,grid:{drawOnChartArea:false},ticks:{callback:v=>v+'%'}}}}},anim);
+
+  mkChart('c-students',{type:'line',data:{labels:dlab,datasets:[{label:'إجمالي الطلاب',data:dtot,borderColor:'#1e3a5f',backgroundColor:'rgba(59,130,246,.15)',fill:true,tension:.3,pointRadius:n>30?0:3}]},options:{scales:{x:{ticks:{maxTicksLimit:12}},y:intAxis},plugins:{legend:{display:false}}}},anim);
+
+  const wsum=[0,0,0,0,0,0,0],wcnt=[0,0,0,0,0,0,0];
+  active.forEach(i=>{const wd=new Date(dates[i]+'T00:00:00').getDay();wsum[wd]+=dp[i]+dlt[i];wcnt[wd]++});
+  mkChart('c-weekday',{type:'bar',data:{labels:AR_DAYS,datasets:[{label:'متوسط الحضور',data:wsum.map((s,i)=>wcnt[i]?+(s/wcnt[i]).toFixed(1):0),backgroundColor:AR_DAYS.map((_,i)=>PALETTE[i%PALETTE.length]),borderRadius:6}]},options:{scales:{y:{beginAtZero:true}},plugins:{legend:{display:false}}}},anim);
+
+  const range=dates.reduce((o,ds)=>{o[ds]=1;return o},{});
+  const inFirst=first.filter(r=>range[r.date]);
+  let g0=7,g1=17;inFirst.forEach(r=>{const h=+r.time.slice(0,2);if(h<g0)g0=h;if(h>g1)g1=h});
+  const pl=[],pv=[];for(let h=g0;h<=g1;h++){pl.push(pad(h)+':00');pv.push(0)}
+  inFirst.forEach(r=>{pv[+r.time.slice(0,2)-g0]++});
+  const pm=Math.max(...pv);
+  mkChart('c-peak',{type:'bar',data:{labels:pl,datasets:[{label:'عدد الوصولات',data:pv,backgroundColor:pv.map(v=>v===pm&&pm>0?'#dc2626':'#3b82f6'),borderRadius:5}]},options:{scales:{y:intAxis},plugins:{legend:{display:false}}}},anim);
+
+  const inSess=all.filter(r=>range[r.date]);
+  const lm={};
+  inSess.filter(r=>r.status==='Late').forEach(r=>{const k=normUid(r.uid);const o=lm[k]||(lm[k]={name:r.name||r.uid,dept:r.dept||'-',c:0});o.c++});
+  const top=Object.values(lm).sort((a,b)=>b.c-a.c).slice(0,6);
+  $('an-late').innerHTML=top.length?top.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.name)}</td><td>${esc(t.dept)}</td><td><span class="badge late">${t.c}</span></td></tr>`).join(''):'<tr><td colspan="4" style="padding:20px;color:var(--muted)">لا توجد حالات تأخر في هذه الفترة 🎉</td></tr>';
+
+  /* ---------- استغلال القاعات ---------- */
+  const load=myRooms.map(r=>+(db.schedules.filter(s=>s.roomId===r.id).reduce((a,s)=>a+Math.max(0,toMin(s.end)-toMin(s.start)),0)/60).toFixed(1));
+  mkChart('c-room-load',{type:'bar',data:{labels:myRooms.length?myRooms.map(r=>r.name):['لا قاعات'],datasets:[{label:'ساعات أسبوعية',data:myRooms.length?load:[0],backgroundColor:'#0891b2',borderRadius:5}]},options:{scales:{y:{beginAtZero:true}},plugins:{legend:{display:false}}}},anim);
+
+  const sessMap=new Map();
+  inSess.filter(r=>r.schedId).forEach(r=>{const k=r.schedId+'|'+r.date;const o=sessMap.get(k)||{roomId:r.roomId,n:0};o.n++;sessMap.set(k,o)});
+  const occRooms=myRooms.filter(r=>r.capacity>0);
+  const occ=occRooms.map(r=>{
+    const ss=[...sessMap.values()].filter(s=>s.roomId===r.id);
+    return ss.length?Math.round(ss.reduce((a,s)=>a+s.n/r.capacity*100,0)/ss.length):0;
+  });
+  mkChart('c-room-occ',{type:'bar',data:{labels:occRooms.length?occRooms.map(r=>r.name):['حددي سعة القاعات'],datasets:[{label:'متوسط الامتلاء %',data:occRooms.length?occ:[0],backgroundColor:occ.map(v=>v>100?'#dc2626':'#7c3aed'),borderRadius:5}]},options:{scales:{y:{beginAtZero:true,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false}}}},anim);
+}
+
+// ================= القاعات =================
+function renderRooms(){
+  const adm=isAdmin(),now=new Date(),today=todayStr();
+  const tid=myTenantId();
+  const myRooms = db.rooms.filter(r=>r.tenantId === tid);
+  $('rooms-sub').textContent=`${myRooms.length} قاعة`;
+  if(!myRooms.length){
+    $('rooms-grid').innerHTML=`<div class="panel" style="grid-column:1/-1;text-align:center;color:var(--muted)">لا توجد قاعات بعد${adm?': أضيفي أول قاعة من النموذج أدناه.':'.'}</div>`;
+    return;
+  }
+  $('rooms-grid').innerHTML=myRooms.map(r=>{
+    const{cur,next}=roomState(r,now);
+    let body;
+    if(cur){
+      const c=sessionCount(cur.id,today),pct=r.capacity>0?Math.min(100,Math.round(c/r.capacity*100)):null;
+      body=`<div class="rs busy"><i class="fas fa-circle"></i> مشغولة الآن</div><div><b>${esc(cur.subject)}</b></div><div class="sub">${esc(cur.teacher||'-')} · ${esc(cur.dept||'-')}</div><div class="sub">${esc(cur.start)}–${esc(cur.end)}</div><div class="sub">الحضور: <b>${c}</b>${r.capacity>0?` / ${r.capacity}`:''}</div>${pct!==null?`<div class="bar"><i class="${c>r.capacity?'full':''}" style="width:${pct}%"></i></div>`:''}`;
+    }else{
+      body=`<div class="rs free"><i class="fas fa-circle"></i> فارغة</div>`+(next?`<div class="sub">التالية: <b>${esc(next.subject)}</b> عند ${esc(next.start)}</div>`:'<div class="sub">لا حصص متبقية اليوم</div>');
+    }
+    const act=adm?`<div class="rc-act"><button class="btn sm gray" onclick="editRoom('${esc(r.id)}')">تعديل</button><button class="btn sm red" onclick="delRoom('${esc(r.id)}')">حذف</button></div>`:'';
+    return `<div class="room-card ${cur?'busy':''}"><div class="rc-head"><b>${esc(r.name)}</b><span class="badge off">${esc(r.type||'قاعة')}</span></div><div class="sub">السعة: ${r.capacity>0?r.capacity:'غير محددة'}</div>${body}${act}</div>`;
+  }).join('');
+}
+function addRoom(){
+  if(!requireAdmin())return;
+  const name=$('rm-name').value.trim(),type=$('rm-type').value,cap=Math.max(0,parseInt($('rm-cap').value)||0);
+  if(!name)return flash('app-msg','اسم القاعة مطلوب');
+  const tid = myTenantId();
+  if(db.rooms.some(r=>r.tenantId === tid && r.name.toLowerCase()===name.toLowerCase()))return flash('app-msg','توجد قاعة بهذا الاسم');
+  db.rooms.push({id:rid(),tenantId:tid,name,type,capacity:cap});saveDb();
+  $('rm-name').value=$('rm-cap').value='';
+  fillRoomSelects();renderRooms();flash('app-msg','تمت إضافة القاعة',true);
+}
+function editRoom(id){
+  if(!requireAdmin())return;
+  const r=db.rooms.find(x=>x.id===id);if(!r)return;
+  const nm=prompt('اسم القاعة',r.name);if(nm===null)return;
+  const cp=prompt('السعة (0 = غير محددة)',r.capacity);if(cp===null)return;
+  const name=nm.trim();
+  if(!name)return flash('app-msg','اسم القاعة مطلوب');
+  const tid=myTenantId();
+  if(db.rooms.some(x=>x.id!==id && x.tenantId===tid && x.name.toLowerCase()===name.toLowerCase()))return flash('app-msg','توجد قاعة بهذا الاسم');
+  r.name=name;r.capacity=Math.max(0,parseInt(cp)||0);saveDb();
+  fillRoomSelects();renderRooms();flash('app-msg','تم تعديل القاعة',true);
+}
+function delRoom(id){
+  if(!requireAdmin())return;
+  const tid=myTenantId();
+  if(db.schedules.some(s=>s.tenantId===tid && s.roomId===id))return flash('app-msg','لهذه القاعة حصص مجدولة؛ احذفيها من تبويب "الجداول" أولاً');
+  if(!confirm('حذف هذه القاعة؟ (تبقى سجلات الحضور القديمة محفوظة)'))return;
+  db.rooms=db.rooms.filter(r=>r.id!==id);saveDb();
+  fillRoomSelects();renderRooms();
+}
+function saveSettings(){
+  if(!requireAdmin())return;
+  const g=parseInt($('set-grace').value),e=parseInt($('set-early').value);
+  if(!(g>=0&&g<=180)||!(e>=0&&e<=180))return flash('app-msg','أدخلي قيماً بين 0 و180 دقيقة');
+  db.settings={grace:g,early:e};saveDb();flash('app-msg','تم حفظ الإعدادات',true);
+}
+
+// ================= الجداول =================
+function scheduleConflict(s){
+  const a=toMin(s.start),b=toMin(s.end);
+  const tid=myTenantId();
+  const rm=new Map(db.rooms.map(r=>[r.id,r]));
+  for(const x of db.schedules.filter(x=>x.tenantId===tid)){
+    if(x.dayIdx!==s.dayIdx)continue;
+    if(!(a<toMin(x.end)&&b>toMin(x.start)))continue;
+    if(x.roomId===s.roomId)return `تعارض: القاعة مشغولة بحصة "${x.subject}" (${x.start}–${x.end})`;
+    if(s.teacher&&x.teacher&&x.teacher.toLowerCase()===s.teacher.toLowerCase())return `تعارض: الأستاذ لديه حصة "${x.subject}" في ${rm.get(x.roomId)?.name||'قاعة أخرى'} (${x.start}–${x.end})`;
+    if(s.dept&&x.dept&&x.dept.toLowerCase()===s.dept.toLowerCase())return `تعارض: القسم ${s.dept} لديه حصة "${x.subject}" في ${rm.get(x.roomId)?.name||'قاعة أخرى'} (${x.start}–${x.end})`;
+  }
+  return null;
+}
+function addSchedule(){
+  if(!requireAdmin())return;
+  const g=i=>$(i).value.trim();
+  const tid=myTenantId();
+  const s={id:rid(),tenantId:tid,roomId:g('sc-room'),subject:g('sc-subject'),teacher:g('sc-teacher'),dept:g('sc-dept'),dayIdx:parseInt($('sc-day').value),start:g('sc-start'),end:g('sc-end')};
+  if(!s.roomId||!db.rooms.some(r=>r.id===s.roomId && r.tenantId===tid))return flash('app-msg','اختاري القاعة (أضيفيها أولاً من تبويب "القاعات")');
+  if(!s.subject||!s.start||!s.end)return flash('app-msg','أدخلي المادة ووقت البداية والنهاية');
+  if(toMin(s.end)<=toMin(s.start))return flash('app-msg','وقت النهاية يجب أن يكون بعد البداية');
+  const c=scheduleConflict(s);if(c)return flash('app-msg',c);
+  db.schedules.push(s);saveDb();
+  ['sc-subject','sc-teacher','sc-dept','sc-start','sc-end'].forEach(i=>$(i).value='');
+  renderSchedules();flash('app-msg','تم تثبيت الحصة',true);
+}
+function delSchedule(id){if(!requireAdmin())return;db.schedules=db.schedules.filter(s=>s.id!==id);saveDb();renderSchedules()}
+function renderSchedules(){
+  const adm=isAdmin(),sel=$('tt-room').value||'all';
+  const tid=myTenantId();
+  const rm=new Map(db.rooms.filter(r=>r.tenantId===tid).map(r=>[r.id,r]));
+  let list=db.schedules.filter(s=>s.tenantId===tid && (sel==='all'||s.roomId===sel));
+  const byStart=(a,b)=>toMin(a.start)-toMin(b.start);
+
+  const today=new Date().getDay();
+  $('tt-board').innerHTML=[0,1,2,3,4,5,6].map(d=>{
+    const items=list.filter(s=>s.dayIdx===d).sort(byStart).map(s=>`<div class="tt-item">${adm?`<span class="x" onclick="delSchedule('${esc(s.id)}')" title="حذف">✕</span>`:''}<b>${esc(s.subject)}</b>${esc(s.start)}–${esc(s.end)}<br>${esc(s.teacher||'-')} · ${esc(s.dept||'-')}${sel==='all'?`<br><i class="fas fa-door-open"></i> ${esc(rm.get(s.roomId)?.name||'-')}`:''}</div>`).join('');
+    return `<div class="tt-col ${d===today?'today':''}"><div class="tt-h">${AR_DAYS[d]}</div>${items||'<div class="sub" style="text-align:center;margin-top:8px">—</div>'}</div>`;
+  }).join('');
+
+  list=[...list].sort((a,b)=>(rm.get(a.roomId)?.name||'').localeCompare(rm.get(b.roomId)?.name||'')||a.dayIdx-b.dayIdx||byStart(a,b));
+  $('sched-data').innerHTML=list.length?list.map(s=>`<tr><td>${esc(rm.get(s.roomId)?.name||'-')}</td><td>${esc(s.subject)}</td><td>${esc(s.teacher)}</td><td>${esc(s.dept)}</td><td>${esc(dayLabel(s))}</td><td>${esc(s.start)}–${esc(s.end)}</td>${adm?`<td><button class="btn red sm" onclick="delSchedule('${esc(s.id)}')">حذف</button></td>`:''}</tr>`).join(''):'<tr><td colspan="7" style="padding:20px;color:var(--muted)">لا توجد حصص</td></tr>';
+}
+
+// ================= الطلاب =================
+function resizeImage(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
+      const m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);
+      URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.75))};
+    img.onerror=()=>rej();img.src=url;
+  });
+}
+async function addStudent(){
+  if(!requireAdmin())return;
+  const g=i=>$(i).value.trim();
+  const tid=myTenantId();
+  const name=g('st-name'),uid=g('st-uid');
+  if(!name)return flash('app-msg','اسم الطالب مطلوب');
+  if(!validUid(uid))return flash('app-msg','UID غير صالح (4-32 حرفاً/رقماً)');
+  if(db.students.some(s=>s.tenantId===tid && normUid(s.uid)===normUid(uid)))return flash('app-msg','هذا الـ UID مسجل لطالب آخر');
+  let image='';const f=$('st-img').files[0];
+  if(f){
+    if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5*1024*1024)return flash('app-msg','الصورة يجب أن تكون JPG/PNG/WEBP وأقل من 5MB');
+    try{image=await resizeImage(f)}catch(e){return flash('app-msg','تعذر قراءة الصورة')}
+  }
+  db.students.push({id:rid(),tenantId:tid,name,uid,birth:g('st-birth'),department:g('st-dept'),level:g('st-lvl'),image,created:todayStr()});
+  try{saveDb()}catch(e){db.students.pop();return flash('app-msg','امتلأت مساحة التخزين في المتصفح')}
+  ['st-name','st-uid','st-birth','st-dept','st-lvl','st-img'].forEach(i=>$(i).value='');
+  renderStudents();flash('app-msg','تمت إضافة الطالب',true);
+}
+function delStudent(id){
+  if(!requireAdmin())return;if(!confirm('حذف هذا الطالب؟'))return;
+  db.students=db.students.filter(s=>s.id!==id);saveDb();renderStudents();
+}
+function renderStudents(){
+  const adm=isAdmin(),q=$('st-filter').value.trim().toLowerCase();
+  const tid=myTenantId();
+  const lim=new Date();lim.setDate(lim.getDate()-29);const ls=todayStr(lim);
+  const stats=new Map();
+  for(const r of firstOfDay(computeRows(null))){
+    if(r.date<ls)continue;
+    const k=normUid(r.uid),o=stats.get(k)||{d:0,l:0};o.d++;if(r.status==='Late')o.l++;stats.set(k,o);
+  }
+  const list=db.students.filter(s=>s.tenantId===tid && (!q||[s.name,s.uid,s.department,s.level].some(v=>String(v??'').toLowerCase().includes(q))));
+  $('st-count').textContent=`${list.length} من ${db.students.filter(s=>s.tenantId===tid).length}`;
+  $('students-data').innerHTML=list.length?list.map(s=>{
+    const o=stats.get(normUid(s.uid))||{d:0,l:0};
+    return `<tr><td>${s.image&&s.image.startsWith('data:image/jpeg')?`<img class="avatar" src="${s.image}">`:'<i class="fas fa-user-circle" style="font-size:30px;color:#94a3b8"></i>'}</td><td>${esc(s.name)}</td><td>${esc(s.uid)}</td><td>${esc(s.birth)}</td><td>${esc(s.department)}</td><td>${esc(s.level)}</td><td><b>${o.d}</b></td><td>${o.l?`<span class="badge late">${o.l}</span>`:'0'}</td>${adm?`<td><button class="btn red sm" onclick="delStudent('${esc(s.id)}')">حذف</button></td>`:''}</tr>`;
+  }).join(''):'<tr><td colspan="9" style="padding:22px;color:var(--muted)">لا يوجد طلاب</td></tr>';
+}
+
+// ================= الحسابات =================
+async function changePass(){
+  const me=currentUser();if(!me)return;
+  const old=$('cp-old').value,nw=$('cp-new').value;
+  const tenant = db.tenants.find(t=>t.id===me.tenantId);
+  const u=tenant.users.find(x=>x.id===me.id);
+  if(!timingEq(await hashPw(old,u.salt),u.hash))return flash('app-msg','كلمة المرور الحالية غير صحيحة');
+  if(nw.length<8)return flash('app-msg','كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف');
+  u.salt=hex(crypto.getRandomValues(new Uint8Array(16)));u.hash=await hashPw(nw,u.salt);saveDb();
+  $('cp-old').value=$('cp-new').value='';flash('app-msg','تم تغيير كلمة المرور',true);
+}
+async function addUser(){
+  if(!requireAdmin())return;
+  const me=currentUser(); if(!me) return;
+  const u=$('nu-user').value.trim(),em=$('nu-email').value.trim(),p=$('nu-pass').value,r=$('nu-role').value==='admin'?'admin':'viewer';
+  if(!validUser(u))return flash('app-msg','اسم مستخدم غير صالح');
+  if(!validEmail(em))return flash('app-msg','البريد الإلكتروني غير صالح');
+  if(p.length<8)return flash('app-msg','كلمة المرور يجب ألا تقل عن 8 أحرف');
+  
+  // التحقق من عدم وجود اسم المستخدم في المؤسسة نفسها أو المؤسسات الأخرى (لتجنب التداخل عند تسجيل الدخول)
+  if(findUserAll(u))return flash('app-msg','اسم المستخدم موجود مسبقاً');
+  
+  const tenant = db.tenants.find(t=>t.id===me.tenantId);
+  const nu=await makeUser(u,p,r);
+  nu.email=em;
+  tenant.users.push(nu);saveDb();
+  $('nu-user').value=$('nu-email').value=$('nu-pass').value='';renderUsers();flash('app-msg','تمت إضافة المستخدم',true);
+}
+function delUser(id){
+  if(!requireAdmin())return;
+  const me=currentUser();
+  if(id===me.id)return flash('app-msg','لا يمكنك حذف حسابك الحالي');
+  if(!confirm('حذف هذا المستخدم؟'))return;
+  const tenant = db.tenants.find(t=>t.id===me.tenantId);
+  tenant.users = tenant.users.filter(u=>u.id!==id);
+  saveDb();renderUsers();
+}
+function renderUsers(){
+  if(!isAdmin())return;
+  const me=currentUser();
+  const tenant = db.tenants.find(t=>t.id===me.tenantId);
+  $('users-data').innerHTML=tenant.users.map(u=>`<tr><td>${esc(u.username)}</td><td style="direction:ltr;font-size:12px">${esc(u.email||'—')}</td><td>${u.role==='admin'?'مسؤول':'مشاهد'}</td><td>${u.id!==me.id?`<button class="btn red sm" onclick="delUser('${esc(u.id)}')">حذف</button>`:'—'}</td></tr>`).join('');
+}
+
+// ================= النسخ الاحتياطي =================
+function backup(){
+  if(!requireAdmin())return;
+  const blob=new Blob([JSON.stringify(db)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`smartattend-backup-${todayStr()}.json`;a.click();URL.revokeObjectURL(a.href);
+}
+function restore(input){
+  if(!requireAdmin())return;
+  const f=input.files[0];input.value='';if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!Array.isArray(d.tenants)||!d.tenants.some(t=>t.users.some(u=>u.role==='admin')))throw 0;
+      if(!confirm('سيتم استبدال كل البيانات الحالية بالنسخة المختارة. متابعة؟'))return;
+      db=normalize(d);saveDb();
+      sessionStorage.removeItem(SESS_KEY);init();
+    }catch(e){flash('app-msg','ملف النسخة الاحتياطية غير صالح')}
+  };
+  r.readAsText(f);
+}
+
+// ================= التنبيهات =================
+const NOTIF_ICON={late:'fa-clock',unknown:'fa-circle-question',duplicate:'fa-clone',streak:'fa-triangle-exclamation',offschedule:'fa-door-closed',overcap:'fa-people-group'};
+function notify(type,text,extra={}){
+  const tid=myTenantId();
+  db.notifications=db.notifications||[];
+  db.notifications.unshift({id:rid(),tenantId:tid,ts:Date.now(),type,text,read:false,...extra});
+  db.notifications=db.notifications.slice(0,200);
+  saveDb();updateBadge();toast(type,text);
+  if(!$('notif-panel').classList.contains('hidden'))renderNotifs();
+}
+function toast(type,text){
+  const t=document.createElement('div');t.className='toast '+type;
+  t.innerHTML=`<i class="fas ${NOTIF_ICON[type]||'fa-bell'}"></i> ${esc(text)}`;
+  $('toasts').appendChild(t);setTimeout(()=>t.remove(),5000);
+}
+function lateStreakCheck(st){
+  const first=new Map(),key=normUid(st.uid);
+  const tid = myTenantId();
+  for(const a of db.attendance.filter(x=>x.tenantId===tid)){
+    if(normUid(a.uid)!==key)continue;
+    const c=first.get(a.date);if(!c||a.time<c.time)first.set(a.date,a);
+  }
+  const lim=new Date();lim.setDate(lim.getDate()-6);const ls=todayStr(lim);
+  const n=[...first].filter(([d,a])=>d>=ls&&recStatus(a)==='Late').length;
+  if(n>=3&&!(db.notifications||[]).some(x=>x.type==='streak'&&x.tenantId===tid&&x.uid===key&&x.date===todayStr()))
+    notify('streak',`تنبيه: ${st.name} تأخر ${n} أيام خلال آخر 7 أيام`,{uid:key,date:todayStr()});
+}
+function updateBadge(){
+  const tid=myTenantId();
+  const n=(db.notifications||[]).filter(x=>x.tenantId===tid && !x.read).length,b=$('notif-badge');
+  b.textContent=n>99?'99+':n;b.classList.toggle('hidden',n===0);
+}
+function renderNotifs(){
+  const tid=myTenantId();
+  const list=(db.notifications||[]).filter(x=>x.tenantId===tid);
+  $('notif-list').innerHTML=list.length?list.map(n=>{
+    const d=new Date(n.ts);
+    return `<div class="nitem ${n.read?'':'unread'}"><span class="ni ${esc(n.type)}"><i class="fas ${NOTIF_ICON[n.type]||'fa-bell'}"></i></span><div>${esc(n.text)}<small>${todayStr(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}</small></div></div>`;
+  }).join(''):'<div style="padding:25px;text-align:center;color:var(--muted)">لا توجد تنبيهات</div>';
+}
+function toggleNotif(e){
+  e.stopPropagation();
+  const p=$('notif-panel');p.classList.toggle('hidden');
+  if(!p.classList.contains('hidden')){db=loadDb();renderNotifs()}
+}
+function markAllRead(){
+  db=loadDb();
+  const tid=myTenantId();
+  (db.notifications||[]).filter(x=>x.tenantId===tid).forEach(n=>n.read=true);
+  saveDb();updateBadge();renderNotifs()
+}
+function clearNotifs(){
+  if(!requireAdmin())return;if(!confirm('مسح كل التنبيهات؟'))return;
+  db=loadDb();
+  const tid=myTenantId();
+  db.notifications=db.notifications.filter(x=>x.tenantId!==tid);
+  saveDb();updateBadge();renderNotifs();
+}
+document.addEventListener('click',()=>{const p=$('notif-panel');if(p)p.classList.add('hidden')});
+
+// ================= البداية =================
+if(!window.crypto||!crypto.subtle){document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:sans-serif">هذا المتصفح لا يدعم التشفير المطلوب. استخدمي Chrome أو Edge أو Firefox حديثاً.</div>'}
+else init();
+</script>
+</body>
+</html>
